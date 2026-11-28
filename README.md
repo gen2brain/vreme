@@ -5,6 +5,8 @@ Vreme
 
 Vreme shows the weather on the desktop and in the system tray.
 
+![Vreme](cmd/vreme/images/vreme.gif)
+
 Features
 --------
 
