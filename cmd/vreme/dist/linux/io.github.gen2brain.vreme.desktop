@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Vreme
+GenericName=Weather
+Comment=Weather forecast on the desktop and in the system tray
+Exec=vreme
+Icon=io.github.gen2brain.vreme
+Terminal=false
+Type=Application
+StartupNotify=true
+Categories=Utility;
+Keywords=weather;forecast;temperature;

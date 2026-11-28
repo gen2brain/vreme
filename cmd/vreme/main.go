@@ -3,10 +3,12 @@ package main
 import (
 	"cmp"
 	"context"
+	"flag"
 	"fmt"
 	"log"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -32,14 +34,33 @@ type app struct {
 
 var a = &app{notified: -1}
 
-func init() { iup.EntryPoint(main) }
+var appVersion string
+
+func init() {
+	iup.EntryPoint(main)
+	if appVersion != "" {
+		return
+	}
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return
+	}
+	appVersion = info.Main.Version
+	for _, kv := range info.Settings {
+		if kv.Key == "vcs.revision" && kv.Value != "" {
+			appVersion = kv.Value[:min(len(kv.Value), 7)]
+		}
+	}
+}
 
 func main() {
+	parseFlags()
+
 	iup.Open()
 	defer iup.Close()
 
 	iup.SetGlobal("APPNAME", "vreme")
-	iup.SetGlobal("APPID", "io.github.gen2brain.vreme")
+	iup.SetGlobal("APPID", appID)
 	iup.SetGlobal("UTF8MODE", "YES")
 
 	cacheDir, err := os.UserCacheDir()
@@ -91,6 +112,38 @@ func main() {
 		citiesDialog()
 	}
 	iup.MainLoop()
+}
+
+func parseFlags() {
+	name := filepath.Base(os.Args[0])
+	flag.Usage = func() {
+		fmt.Fprintf(os.Stderr, "Usage: %s [<command>]\n\nCommands:\n", name)
+		fmt.Fprintf(os.Stderr, "\n  install\n    \tAdd Vreme to the desktop menu\n")
+		fmt.Fprintf(os.Stderr, "\n  uninstall\n    \tRemove Vreme from the desktop menu\n")
+		fmt.Fprintf(os.Stderr, "\n  version\n    \tPrint version\n\n")
+	}
+	flag.Parse()
+	if flag.NArg() == 0 {
+		return
+	}
+
+	var err error
+	switch flag.Arg(0) {
+	case "version":
+		fmt.Println(name, appVersion)
+	case "install":
+		err = install()
+	case "uninstall":
+		err = uninstall()
+	default:
+		flag.Usage()
+		os.Exit(1)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	os.Exit(0)
 }
 
 // runOnMain runs fn on the main loop; safe from any goroutine.

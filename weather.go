@@ -13,9 +13,6 @@ import (
 	"time"
 )
 
-// Version is the library version.
-const Version = "0.1.0"
-
 // Condition is the kind of weather an icon and a background are chosen for.
 type Condition int
 
@@ -246,7 +243,7 @@ func get(ctx context.Context, client *http.Client, url string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "vreme/"+Version)
+	req.Header.Set("User-Agent", "vreme")
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err

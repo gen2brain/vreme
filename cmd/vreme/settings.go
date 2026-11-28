@@ -5,7 +5,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strconv"
 
@@ -118,7 +117,7 @@ func settingsDialog() {
 	animations := toggle("Animate rain and snow", s.Animations)
 	hidden := toggle("Start hidden in the tray", s.StartHidden)
 	autostart := toggle("Start at login", autostartEnabled())
-	if !autostartSupported() {
+	if !xdgDesktop() {
 		autostart.SetAttributes("VISIBLE=NO, FLOATING=YES")
 	}
 
@@ -136,7 +135,7 @@ func settingsDialog() {
 	dlg := iup.Dialog(iup.Vbox(
 		grid,
 		iup.Vbox(trayTemp, notify, animations, hidden, autostart).SetAttributes("NGAP=6"),
-		iup.Hbox(iup.Fill(), ok, cancel).SetAttributes("NGAP=8"),
+		iup.Hbox(iup.Label("Vreme "+appVersion).SetAttribute("ACTIVE", "NO"), iup.Fill(), ok, cancel).SetAttributes("NGAP=8, ALIGNMENT=ACENTER"),
 	).SetAttributes("NMARGIN=14x14, NGAP=14"))
 	dlg.SetAttributes(map[string]string{
 		"TITLE":        "Settings",
@@ -163,7 +162,7 @@ func settingsDialog() {
 		s.Notify = notify.GetAttribute("VALUE") == "ON"
 		s.Animations = animations.GetAttribute("VALUE") == "ON"
 		s.StartHidden = hidden.GetAttribute("VALUE") == "ON"
-		if on := autostart.GetAttribute("VALUE") == "ON"; autostartSupported() && on != autostartEnabled() {
+		if on := autostart.GetAttribute("VALUE") == "ON"; xdgDesktop() && on != autostartEnabled() {
 			if err := setAutostart(on); err != nil {
 				iup.MessageError(dlg, err.Error())
 			}
@@ -182,41 +181,4 @@ func settingsDialog() {
 
 	iup.Popup(dlg, iup.CENTERPARENT, iup.CENTERPARENT)
 	dlg.Destroy()
-}
-
-func autostartSupported() bool {
-	switch runtime.GOOS {
-	case "linux", "freebsd", "openbsd", "netbsd", "dragonfly":
-		return true
-	}
-	return false
-}
-
-func autostartPath() string {
-	return filepath.Join(configDir(), "..", "autostart", "vreme.desktop")
-}
-
-func autostartEnabled() bool {
-	_, err := os.Stat(autostartPath())
-	return err == nil
-}
-
-func setAutostart(on bool) error {
-	path := autostartPath()
-	if !on {
-		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
-		return nil
-	}
-	exe, err := os.Executable()
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	entry := "[Desktop Entry]\nType=Application\nName=Vreme\nComment=Weather in the system tray\n" +
-		"Exec=" + strconv.Quote(exe) + "\nIcon=io.github.gen2brain.vreme\nX-GNOME-Autostart-enabled=true\n"
-	return os.WriteFile(path, []byte(entry), 0o644)
 }
