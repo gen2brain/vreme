@@ -63,11 +63,7 @@ func main() {
 	iup.SetGlobal("APPID", appID)
 	iup.SetGlobal("UTF8MODE", "YES")
 
-	cacheDir, err := os.UserCacheDir()
-	if err != nil {
-		cacheDir = os.TempDir()
-	}
-	a.cache = vreme.Cache{Dir: filepath.Join(cacheDir, "vreme")}
+	a.cache = vreme.Cache{Dir: filepath.Join(iup.GetGlobal("CACHEDIR"), "vreme")}
 
 	s, found := loadSettings()
 	a.settings = s

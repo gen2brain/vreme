@@ -39,11 +39,7 @@ func defaultSettings() *Settings {
 }
 
 func configDir() string {
-	dir, err := os.UserConfigDir()
-	if err != nil {
-		dir = os.TempDir()
-	}
-	return filepath.Join(dir, "vreme")
+	return filepath.Join(iup.GetGlobal("CONFIGDIR"), "vreme")
 }
 
 // loadSettings reads the settings; found is false on the first run.
